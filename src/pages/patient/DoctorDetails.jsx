@@ -8,7 +8,7 @@ export default function DoctorDetails() {
   const [doctor, setDoctor] = useState(null);
 
   useEffect(() => {
-    fetch(`http://localhost:5001/api/doctors/${id}`)
+    fetch(`http://localhost:5000/api/doctors/${id}`)
       .then((response) => response.json())
       .then((data) => setDoctor(data.doctor || null))
       .catch(() => setDoctor(null));
@@ -22,6 +22,9 @@ export default function DoctorDetails() {
       </div>
     );
   }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const futureDates = (doctor.availableDates || []).filter((d) => d >= todayStr);
 
   const formatDate = (dateStr) => {
     const date = new Date(dateStr + 'T00:00:00');
@@ -50,7 +53,7 @@ export default function DoctorDetails() {
           </div>
 
           <div className="doctor-profile-right">
-            <h1>{doctor.name}</h1>
+            <h1>Dr. {doctor.name}</h1>
             <p className="doctor-spec-badge">{doctor.specialization}</p>
             <div className="doctor-info-grid">
               <div className="info-item">
@@ -60,6 +63,10 @@ export default function DoctorDetails() {
               <div className="info-item">
                 <span className="info-label">Hospital</span>
                 <span className="info-value">{doctor.hospital || 'Online consultation'}</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Consultation Fee</span>
+                <span className="info-value">₹{doctor.fees || 500}</span>
               </div>
             </div>
             <p className="doctor-bio">{doctor.bio || 'Professional healthcare services from a qualified specialist.'}</p>
@@ -72,11 +79,13 @@ export default function DoctorDetails() {
 
         <div className="doctor-sections">
           <Card className="doctor-section">
-            <h2>Available Dates</h2>
+            <h2>Upcoming Available Dates</h2>
             <div className="dates-grid">
-              {doctor.availableDates.map((date) => (
+              {futureDates.length === 0 ? (
+                <p>No upcoming dates are currently listed.</p>
+              ) : futureDates.map((date) => (
                 <div key={date} className="date-chip">
-                  {formatDate(date)}
+                  {formatDate(date)} {date === todayStr ? ' (Today)' : ''}
                 </div>
               ))}
             </div>
@@ -84,9 +93,11 @@ export default function DoctorDetails() {
 
           <Card className="doctor-section">
             <h2>Available Time Slots</h2>
-            {doctor.availableDates.map((date) => (
+            {futureDates.length === 0 ? (
+              <p>No time slots available.</p>
+            ) : futureDates.map((date) => (
               <div key={date} className="slots-group">
-                <h4>{formatDate(date)}</h4>
+                <h4>{formatDate(date)} {date === todayStr ? ' (Today)' : ''}</h4>
                 <div className="slots-grid">
                   {doctor.timeSlots[date]?.map((slot) => (
                     <span key={slot} className="slot-chip">{slot}</span>
@@ -99,17 +110,28 @@ export default function DoctorDetails() {
           <Card className="doctor-section">
             <h2>Patient Reviews</h2>
             <div className="reviews-list">
-              {(doctor.reviews || []).map((review) => (
-                <div key={review.id} className="review-item">
-                  <div className="review-header">
-                    <span className="review-patient">{review.patient}</span>
-                    <span className="review-rating">
-                      {'\u2605'.repeat(review.rating)}
-                    </span>
+              {(doctor.reviews || []).length === 0 ? (
+                <p className="text-muted">No patient reviews yet. Be the first to leave a review after your visit!</p>
+              ) : (
+                (doctor.reviews || []).map((review) => (
+                  <div key={review.id || review._id} className="review-item">
+                    <div className="review-header">
+                      <span className="review-patient">👤 {review.patient || review.patientName || 'Verified Patient'}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span className="review-rating">
+                          {'\u2605'.repeat(review.rating || 5)}
+                        </span>
+                        {review.createdAt && (
+                          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                            {review.createdAt}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="review-comment">"{review.comment}"</p>
                   </div>
-                  <p className="review-comment">{review.comment}</p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </Card>
         </div>

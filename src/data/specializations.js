@@ -6,7 +6,12 @@ export const specializations = [
   'Orthopedics',
   'Pediatrics',
   'General Physician',
+  'General Medicine',
   'Gynecology',
   'Ophthalmology',
   'Psychiatry',
+  'Surgery',
+  'ENT',
+  'Dentistry',
+  'Gastroenterology',
 ];

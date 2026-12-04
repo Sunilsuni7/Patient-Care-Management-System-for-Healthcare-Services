@@ -1,11 +1,13 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from './AuthContext';
 
-const API_URL = 'http://localhost:5001/api';
+const API_URL = 'http://localhost:5000/api';
 const TOKEN_KEY = 'healthcare_token';
 
 const AppointmentContext = createContext(null);
 
 export function AppointmentProvider({ children }) {
+  const { token, user } = useAuth();
   const [appointments, setAppointments] = useState([]);
 
   const request = async (path, options = {}) => {
@@ -15,18 +17,21 @@ export function AppointmentProvider({ children }) {
     return data;
   };
 
-  const refreshAppointments = async () => {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
-    const path = window.location.pathname.startsWith('/doctor') ? '/appointments/doctor' : '/appointments/patient';
+  const refreshAppointments = useCallback(async () => {
+    if (!localStorage.getItem(TOKEN_KEY) || !user || user.role === 'admin') {
+      setAppointments([]);
+      return;
+    }
+    const path = user.role === 'doctor' ? '/appointments/doctor' : '/appointments/patient';
     try {
       const data = await request(path);
       setAppointments(data.appointments);
     } catch (error) {
       setAppointments([]);
     }
-  };
+  }, [user]);
 
-  useEffect(() => { refreshAppointments(); }, []);
+  useEffect(() => { refreshAppointments(); }, [token, user, refreshAppointments]);
 
   const bookAppointment = async (appointmentData) => {
     const data = await request('/appointments', { method: 'POST', body: JSON.stringify({ ...appointmentData, notes: appointmentData.notes || appointmentData.symptoms }) });
@@ -60,6 +65,7 @@ export function AppointmentProvider({ children }) {
     <AppointmentContext.Provider
       value={{
         appointments,
+        refreshAppointments,
         bookAppointment,
         updateAppointmentStatus,
         cancelAppointment,

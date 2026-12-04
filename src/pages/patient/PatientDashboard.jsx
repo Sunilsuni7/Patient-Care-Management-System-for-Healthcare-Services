@@ -3,9 +3,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useAppointments } from '../../context/AppointmentContext';
 import Card from '../../components/common/Card';
 import StatusBadge from '../../components/common/StatusBadge';
+import SmartMedicationSchedule from '../../components/patient/SmartMedicationSchedule';
+import CarePlanWidget from '../../components/patient/CarePlanWidget';
 
 export default function PatientDashboard() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { getPatientAppointments } = useAppointments();
   const appointments = getPatientAppointments(user.id);
 
@@ -19,11 +21,12 @@ export default function PatientDashboard() {
       <div className="container">
         <div className="dashboard-header">
           <div>
-            <h1>Welcome, {user.name}!</h1>
-            <p>Manage your health appointments and find doctors.</p>
+            <h1>Welcome back, {user.name}!</h1>
+            <p>Your personalized health overview and active patient care dashboard.</p>
           </div>
         </div>
 
+        {/* Quick Stats Grid */}
         <div className="dashboard-stats">
           <Card className="stat-card">
             <span className="stat-icon">&#128197;</span>
@@ -48,19 +51,36 @@ export default function PatientDashboard() {
           </Card>
         </div>
 
+        {/* Quick Actions Bar */}
         <div className="dashboard-actions">
           <Link to="/doctors" className="action-card">
             <span className="action-icon">&#128269;</span>
-            <h3>Find Doctors</h3>
-            <p>Search and book with specialists</p>
+            <h3>Find & Book Doctors</h3>
+            <p>Search specialists by name or department</p>
           </Link>
           <Link to="/patient/appointments" className="action-card">
             <span className="action-icon">&#128203;</span>
             <h3>My Appointments</h3>
-            <p>View and manage appointments</p>
+            <p>View and manage all appointments</p>
+          </Link>
+          <Link to="/patient/prescriptions" className="action-card">
+            <span className="action-icon">💊</span>
+            <h3>My Prescriptions</h3>
+            <p>Access and print digital prescriptions</p>
           </Link>
         </div>
 
+        {/* Smart Medication Schedule & Food-Timing Alarm */}
+        <div className="dashboard-section">
+          <SmartMedicationSchedule token={token} />
+        </div>
+
+        {/* Personalized Care Plan & Follow-up Reminders */}
+        <div className="dashboard-section">
+          <CarePlanWidget token={token} />
+        </div>
+
+        {/* Recent Appointments */}
         <div className="dashboard-section">
           <div className="section-header">
             <h2>Recent Appointments</h2>
@@ -77,16 +97,32 @@ export default function PatientDashboard() {
                   <div className="recent-item-info">
                     <h4>{apt.doctorName}</h4>
                     <p>{apt.specialization} &bull; {apt.date} at {apt.timeSlot}</p>
+                    <span className={`mode-badge ${apt.consultationType === 'Video' ? 'online' : 'offline'}`}>
+                      {apt.consultationType === 'Video' ? '📹 Video' : '🏥 In-Person'}
+                    </span>
                   </div>
-                  <StatusBadge status={apt.status} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <StatusBadge status={apt.status} />
+                    {apt.status === 'Confirmed' && apt.consultationType === 'Video' && (
+                      <Link to={`/video-consultation/${apt.id}`} className="btn btn-sm btn-primary">
+                        📹 Join Call
+                      </Link>
+                    )}
+                    {apt.status === 'Completed' && (
+                      <Link to={`/patient/consultation/${apt.id}`} className="btn btn-sm btn-outline">
+                        View Rx
+                      </Link>
+                    )}
+                  </div>
                 </Card>
               ))}
             </div>
           )}
         </div>
 
+        {/* Patient Profile */}
         <div className="dashboard-section">
-          <h2>Your Profile</h2>
+          <h2>Your Patient Profile</h2>
           <Card className="profile-card">
             <div className="profile-grid">
               <div><strong>Email:</strong> {user.email}</div>

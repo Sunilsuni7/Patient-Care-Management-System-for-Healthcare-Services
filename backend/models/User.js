@@ -12,6 +12,11 @@ const userSchema = new mongoose.Schema(
     gender: String,
     bloodGroup: String,
     address: String,
+    // Doctor-specific fields
+    specialty: { type: String, trim: true },
+    experience: { type: Number }, // years of experience
+    isPasswordChanged: { type: Boolean, default: false }, // for enforcing password reset on first login
+    licenseNumber: { type: String, trim: true }, // doctor's license number
   },
   { timestamps: true }
 );
